@@ -1,0 +1,19 @@
+# Rust / Cargo build outputs
+/target/
+**/*.rs.bk
+
+# Packaged executables and release archives
+/Game Optima.exe
+*.exe
+*.pdb
+*.ilk
+*.zip
+*.7z
+
+# Logs and OS/editor artifacts
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

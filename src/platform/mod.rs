@@ -1,0 +1,12 @@
+pub mod admin;
+pub mod cpu_optimizer;
+pub mod file_dialog;
+pub mod game_registry;
+pub mod icon_loader;
+pub mod launch_optimizer;
+pub mod memory_optimizer;
+pub mod mft_index;
+pub mod pe_version;
+pub mod power_plan;
+pub mod process;
+pub mod registry;

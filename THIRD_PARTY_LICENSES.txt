@@ -1,0 +1,69 @@
+﻿Game Optima is licensed under the GNU General Public License v3.0 (GPL-3.0). See LICENSE for the full license text.
+
+This application includes third-party open-source software and fonts. Each component remains subject to its respective license listed below.
+
+================================================================================
+Package: gpui-kit (including gpui-base, gpui-component, gpui-kit-assets)
+Version: 1.0.0
+License(s): Apache-2.0
+Repository: https://github.com/longbridge/gpui-kit
+
+================================================================================
+Package: gpui (gpui, gpui_platform, gpui_platform_windows, gpui_renderer_d3d11)
+Version: 0.3.0
+License(s): Apache-2.0
+Repository: https://github.com/zed-industries/zed
+
+================================================================================
+Package: windows-sys / windows
+Version: 0.101
+License(s): MIT OR Apache-2.0
+Repository: https://github.com/microsoft/windows-rs
+
+================================================================================
+Package: serde & serde_json
+License(s): MIT OR Apache-2.0
+Repository: https://github.com/serde-rs/serde
+
+================================================================================
+Package: ureq & rustls
+License(s): MIT OR Apache-2.0 (rustls: Apache-2.0 OR ISC OR MIT)
+Repository: https://github.com/algesten/ureq
+
+================================================================================
+Package: image
+Version: 0.25
+License(s): MIT OR Apache-2.0
+Repository: https://github.com/image-rs/image
+
+================================================================================
+Package: zip
+Version: 9.x
+License(s): MIT
+Repository: https://github.com/zip-rs/zip2
+
+================================================================================
+Package: rfd (Rusty File Dialogs)
+Version: 0.18
+License(s): MIT
+Repository: https://github.com/PolyMeilex/rfd
+
+================================================================================
+Package: chrono, flate2, regex, parking_lot, sha1, sha2, hex, smallvec
+License(s): MIT OR Apache-2.0
+
+================================================================================
+Build/Dev Dependencies: winresource, tempfile
+License(s): MIT OR Apache-2.0
+
+================================================================================
+Fonts: Oswald, Teko, Titillium Web
+License(s): SIL Open Font License 1.1 (OFL-1.1)
+Repository: https://github.com/google/fonts
+
+License summary:
+GNU GPL v3.0: https://www.gnu.org/licenses/gpl-3.0.en.html
+Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+MIT License: https://opensource.org/licenses/MIT
+ISC License: https://opensource.org/licenses/ISC
+SIL Open Font License 1.1: https://scripts.sil.org/OFL
