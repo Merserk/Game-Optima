@@ -633,3 +633,70 @@ fn test_gpui_about_and_license_modal_scroll(cx: &mut TestAppContext) {
         "Clicking the backdrop outside the modal should close the license modal"
     );
 }
+
+#[gpui_kit::test]
+fn test_gpui_manual_game_picker_flow_and_reentrancy_guard(cx: &mut TestAppContext) {
+    cx.update(|cx| {
+        gpui_kit::init(cx);
+        load_embedded_fonts(cx);
+    });
+
+    let tmp = tempfile::tempdir().unwrap();
+    let exe_a = tmp.path().join("CoolGame.exe");
+    let exe_b = tmp.path().join("SecondBuild.exe");
+    fs::write(&exe_a, b"MZ").unwrap();
+    fs::write(&exe_b, b"MZ").unwrap();
+    let exe_a_str = exe_a.to_string_lossy().to_string();
+    let exe_b_str = exe_b.to_string_lossy().to_string();
+
+    let (view, visual_cx) = cx.add_window_view(|window, cx| {
+        MainWindowView::new_with_options(window, cx, false)
+    });
+    visual_cx.refresh().unwrap();
+
+    visual_cx.update(|window, cx| {
+        view.update(cx, |view, cx| {
+            assert!(!view.file_dialog_open);
+            assert!(!view.manual_modal_open);
+
+            // While a file dialog is already open, repeat triggers must be ignored cleanly.
+            view.file_dialog_open = true;
+            view.on_click_add_manual(window, cx);
+            view.browse_manual_exe(window, cx);
+            view.browse_package_dir(window, cx);
+            assert!(view.file_dialog_open);
+            assert!(!view.manual_modal_open);
+            view.file_dialog_open = false;
+
+            // Picking an executable opens the modal with inferred name.
+            view.apply_picked_manual_exe(exe_a_str.clone(), window, cx);
+            assert!(view.manual_modal_open);
+            assert_eq!(view.manual_exe_path, exe_a_str);
+            assert_eq!(view.manual_name_input.read(cx).value().as_ref(), "CoolGame");
+
+            // Browsing a new executable preserves an existing non-empty name.
+            view.manual_name_input.update(cx, |state, cx| {
+                state.set_value("Custom Title", window, cx);
+            });
+            view.apply_browsed_manual_exe(exe_b_str.clone(), window, cx);
+            assert_eq!(view.manual_exe_path, exe_b_str);
+            assert_eq!(view.manual_name_input.read(cx).value().as_ref(), "Custom Title");
+
+            // Browsing when the name is cleared re-infers it from the new executable.
+            view.manual_name_input.update(cx, |state, cx| {
+                state.set_value("", window, cx);
+            });
+            view.apply_browsed_manual_exe(exe_a_str.clone(), window, cx);
+            assert_eq!(view.manual_exe_path, exe_a_str);
+            assert_eq!(view.manual_name_input.read(cx).value().as_ref(), "CoolGame");
+
+            // Confirming adds the game and closes the modal.
+            view.confirm_add_manual_game(cx);
+            assert!(!view.manual_modal_open);
+            assert_eq!(view.games.len(), 1);
+            assert_eq!(view.games[0].name, "CoolGame");
+            assert!(view.games[0].is_manual);
+        });
+    });
+    visual_cx.refresh().unwrap();
+}

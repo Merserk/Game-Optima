@@ -13,8 +13,8 @@ fn main() {
         }
         res.set("ProductName", "Game Optima");
         res.set("FileDescription", "Game Optima - Universal Game Optimizer");
-        res.set("FileVersion", "1.0.0.0");
-        res.set("ProductVersion", "1.0.0.0");
+        res.set("FileVersion", "1.1.0.0");
+        res.set("ProductVersion", "1.1.0.0");
         res.set("CompanyName", "Merserk");
         res.set("LegalCopyright", "Copyright (c) 2026 Merserk.");
 

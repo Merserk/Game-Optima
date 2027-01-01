@@ -258,6 +258,7 @@ pub struct MainWindowView {
     pub manual_modal_open: bool,
     pub manual_name_input: Entity<InputState>,
     pub manual_exe_path: String,
+    pub file_dialog_open: bool,
     pub warning_modal: Option<WarningModalState>,
     warning_generation: u64,
     pub license_modal_open: bool,
@@ -287,7 +288,7 @@ impl MainWindowView {
     ) -> Self {
         init_logger();
         append_log(
-            "Game Optima initialized. Pure Rust + GPUI-Kit v1.0 build.",
+            "Game Optima initialized. Pure Rust + GPUI-Kit v1.1 build.",
             "info",
         );
 
@@ -420,6 +421,7 @@ impl MainWindowView {
             manual_modal_open: false,
             manual_name_input,
             manual_exe_path: String::new(),
+            file_dialog_open: false,
             warning_modal: None,
             warning_generation: 0,
             license_modal_open: false,
@@ -1096,35 +1098,89 @@ impl MainWindowView {
     // ── Manual Game Add / Remove ─────────────────────────────────────────────
 
     pub fn on_click_add_manual(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.manual_exe_path.clear();
-        self.manual_name_input.update(cx, |state, cx| {
-            state.set_value("", window, cx);
-        });
-
-        let picked = select_manual_exe();
-        if let Some(exe_path) = picked {
-            let inferred = infer_game_name_from_exe(&exe_path);
-            self.manual_exe_path = exe_path;
-            self.manual_name_input.update(cx, |state, cx| {
-                state.set_value(inferred, window, cx);
-            });
-            self.manual_modal_open = true;
-            cx.notify();
+        if self.file_dialog_open {
+            return;
         }
+        self.file_dialog_open = true;
+        let window_handle = window.window_handle();
+        let dialog_fut = select_manual_exe(window);
+
+        cx.spawn(async move |this, cx| {
+            let picked = dialog_fut.await;
+            let updated = window_handle.update(cx, |_, window, cx| {
+                let _ = this.update(cx, |this, cx| {
+                    this.file_dialog_open = false;
+                    if let Some(exe_path) = picked {
+                        this.apply_picked_manual_exe(exe_path, window, cx);
+                    }
+                });
+            });
+            if updated.is_err() {
+                let _ = this.update(cx, |this, _| {
+                    this.file_dialog_open = false;
+                });
+            }
+        })
+        .detach();
+    }
+
+    pub fn apply_picked_manual_exe(
+        &mut self,
+        exe_path: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let inferred = infer_game_name_from_exe(&exe_path);
+        self.manual_exe_path = exe_path;
+        self.manual_name_input.update(cx, |state, cx| {
+            state.set_value(inferred, window, cx);
+        });
+        self.manual_modal_open = true;
+        cx.notify();
     }
 
     pub fn browse_manual_exe(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(exe_path) = select_manual_exe() {
-            let current_name = self.manual_name_input.read(cx).value().trim().to_string();
-            if current_name.is_empty() {
-                let inferred = infer_game_name_from_exe(&exe_path);
-                self.manual_name_input.update(cx, |state, cx| {
-                    state.set_value(inferred, window, cx);
+        if self.file_dialog_open {
+            return;
+        }
+        self.file_dialog_open = true;
+        let window_handle = window.window_handle();
+        let dialog_fut = select_manual_exe(window);
+
+        cx.spawn(async move |this, cx| {
+            let picked = dialog_fut.await;
+            let updated = window_handle.update(cx, |_, window, cx| {
+                let _ = this.update(cx, |this, cx| {
+                    this.file_dialog_open = false;
+                    if let Some(exe_path) = picked {
+                        this.apply_browsed_manual_exe(exe_path, window, cx);
+                    }
+                });
+            });
+            if updated.is_err() {
+                let _ = this.update(cx, |this, _| {
+                    this.file_dialog_open = false;
                 });
             }
-            self.manual_exe_path = exe_path;
-            cx.notify();
+        })
+        .detach();
+    }
+
+    pub fn apply_browsed_manual_exe(
+        &mut self,
+        exe_path: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let current_name = self.manual_name_input.read(cx).value().trim().to_string();
+        if current_name.is_empty() {
+            let inferred = infer_game_name_from_exe(&exe_path);
+            self.manual_name_input.update(cx, |state, cx| {
+                state.set_value(inferred, window, cx);
+            });
         }
+        self.manual_exe_path = exe_path;
+        cx.notify();
     }
 
     pub fn close_manual_modal(&mut self, cx: &mut Context<Self>) {
@@ -1567,12 +1623,29 @@ impl MainWindowView {
         cx.notify();
     }
 
-    pub fn browse_package_dir(&mut self, cx: &mut Context<Self>) {
-        if let Some(dir) = browse_pkg_dir() {
-            self.current_pkg_dir = Some(dir.clone());
-            self.pkg_results_visible = true;
-            self.start_package_scan(dir, cx);
+    pub fn browse_package_dir(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.file_dialog_open {
+            return;
         }
+        self.file_dialog_open = true;
+        let dialog_fut = browse_pkg_dir(window);
+
+        cx.spawn(async move |this, cx| {
+            let picked = dialog_fut.await;
+            let _ = this.update(cx, |this, cx| {
+                this.file_dialog_open = false;
+                if let Some(dir) = picked {
+                    this.apply_picked_pkg_dir(dir, cx);
+                }
+            });
+        })
+        .detach();
+    }
+
+    pub fn apply_picked_pkg_dir(&mut self, dir: String, cx: &mut Context<Self>) {
+        self.current_pkg_dir = Some(dir.clone());
+        self.pkg_results_visible = true;
+        self.start_package_scan(dir, cx);
     }
 
     pub fn scan_selected_pkg_game(&mut self, cx: &mut Context<Self>) {

@@ -197,8 +197,8 @@ pub fn render_packages_view(view: &MainWindowView, cx: &mut Context<MainWindowVi
                         .text_color(theme::text_main())
                         .cursor_pointer()
                         .hover(|s| s.bg(theme::surface_btn_hover()))
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.browse_package_dir(cx);
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.browse_package_dir(window, cx);
                         }))
                         .child(view.i18n.t("btn_browse")),
                 ),
